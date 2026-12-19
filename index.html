@@ -53,7 +53,18 @@
   }
   .hero .sign em{ font-style:normal; color:var(--yellow); }
   .hero p{ color:var(--muted); font-size:clamp(16px,2.4vw,20px); margin:14px auto 0; max-width:560px; line-height:1.55; }
-  .strip-preview{ display:flex; justify-content:center; gap:10px; margin:26px auto 6px; }
+  .home-frame-preview{
+    width:fit-content; max-width:94vw; margin:24px auto 4px; padding:18px 18px 12px;
+    border-radius:20px; box-shadow:0 18px 44px rgba(0,0,0,.45);
+    transition:background .3s ease;
+  }
+  .home-frame-preview .preview-footer{
+    text-align:center; font-weight:900; font-size:19px; margin-top:12px; line-height:1.25;
+  }
+  .home-frame-preview .preview-name{
+    text-align:center; font-size:13px; font-weight:700; opacity:.85; margin-top:2px;
+  }
+  .strip-preview{ display:flex; justify-content:center; gap:10px; margin:0 auto; }
   .strip-preview .cell{
     width:clamp(64px,13vw,104px); aspect-ratio:528/379; border-radius:12px;
     display:grid; place-items:center; font-size:clamp(22px,4vw,34px); font-weight:900; color:rgba(22,18,43,.75);
@@ -167,9 +178,17 @@
   .cancel-btn.on{ display:block; }
 
   /* ---------- result ---------- */
-  .result-layout{ display:grid; gap:20px; grid-template-columns:1fr; justify-items:center; }
+  .result-layout{ display:flex; flex-direction:column; gap:20px; align-items:center; }
   @media (min-width:900px) and (orientation:landscape){
-    .result-layout{ grid-template-columns:auto minmax(320px,430px); justify-content:center; align-items:start; }
+    .result-layout{ display:grid; grid-template-columns:auto minmax(320px,430px); justify-content:center; align-items:start; }
+  }
+  /* Portrait / narrow: keep the composed preview pinned at the top while
+     the frame buttons scroll underneath, so tapping a background shows
+     the change immediately instead of happening off-screen. */
+  @media (max-width:899px), (orientation:portrait){
+    .result-preview-wrap{ position:sticky; top:10px; z-index:6; }
+    .print-preview canvas{ width:min(46vw, 280px); }
+    .result-caption{ display:none; }
   }
   .print-preview{
     background:#fff; border-radius:10px; padding:10px; box-shadow:0 26px 60px rgba(0,0,0,.55);
@@ -205,11 +224,17 @@
   .season-banner{
     display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:20px auto 0; max-width:680px;
   }
-  .season-banner span{
-    font-size:14px; font-weight:800; padding:8px 14px; border-radius:999px;
-    background:rgba(255,255,255,.09); border:1px solid var(--line); color:var(--ink);
+  .season-banner button{
+    font-size:15px; font-weight:800; padding:10px 16px; border-radius:999px; min-height:48px;
+    background:rgba(255,255,255,.09); border:2px solid rgba(255,255,255,.25); color:var(--ink);
+    transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease;
   }
-  .season-banner span.hot{ background:linear-gradient(180deg,#d92b3a,#a8121f); border-color:rgba(255,201,77,.55); color:#fff6e0; }
+  .season-banner button:active{ transform:scale(.96); }
+  .season-banner button.sel{
+    border-color:var(--yellow); box-shadow:0 0 0 3px rgba(255,201,77,.4);
+  }
+  .season-hint{ text-align:center; color:var(--muted); font-size:14px; margin:10px auto 0; line-height:1.55; }
+  .concept-btn:active, .swatch:active{ transform:scale(.97); }
   .text-input{
     width:100%; font-family:inherit; font-size:19px; font-weight:700; color:var(--ink);
     background:rgba(0,0,0,.28); border:1px solid var(--line); border-radius:14px;
@@ -266,17 +291,17 @@
     <div class="hero">
       <div class="sign">인생<em>네컷</em></div>
       <p>네 번의 셔터, 한 장의 엽서.<br>찍고 바로 셀피 CP1300으로 뽑아 가세요.</p>
-      <div class="season-banner" aria-label="시즌 컨셉 프레임">
-        <span class="hot">크리스마스 프레임</span>
-        <span>윈터 나이트</span>
-        <span class="hot">해피 뉴이어</span>
-        <span>연말 파티 · 새해 복</span>
-      </div>
-      <div class="strip-preview" aria-hidden="true">
-        <div class="cell" style="background:#ffb7ce">1</div>
-        <div class="cell" style="background:#ffe29a">2</div>
-        <div class="cell" style="background:#bdebd3">3</div>
-        <div class="cell" style="background:#bde3ff">4</div>
+      <div class="season-banner" id="homeConcepts" role="group" aria-label="시즌 컨셉 프레임 고르기"></div>
+      <p class="season-hint">프레임을 누르면 아래 배경이 바로 바뀝니다. 촬영 후 완성 화면에서도 다시 바꿀 수 있어요.</p>
+      <div class="home-frame-preview" id="homePreview">
+        <div class="strip-preview" aria-hidden="true">
+          <div class="cell" style="background:#ffb7ce">1</div>
+          <div class="cell" style="background:#ffe29a">2</div>
+          <div class="cell" style="background:#bdebd3">3</div>
+          <div class="cell" style="background:#bde3ff">4</div>
+        </div>
+        <div class="preview-footer" id="homePreviewText">인생네컷</div>
+        <div class="preview-name" id="homePreviewName"></div>
       </div>
     </div>
 
@@ -349,6 +374,7 @@
       <aside class="side-panel">
         <h2>네 컷 촬영</h2>
         <p class="hint" id="boothHint">시작을 누르면 3초 카운트다운 뒤 첫 컷이 찍히고, 이어서 3초 간격으로 총 4컷이 자동으로 촬영됩니다. 포즈를 미리 정해 두세요!</p>
+        <p class="hint" id="boothFrameName"></p>
         <div class="thumbs" id="thumbs">
           <div class="thumb">1</div><div class="thumb">2</div><div class="thumb">3</div><div class="thumb">4</div>
         </div>
@@ -362,7 +388,7 @@
   <!-- ===== RESULT ===== -->
   <section class="screen" id="screen-result">
     <div class="result-layout">
-      <div>
+      <div class="result-preview-wrap">
         <div class="print-preview"><canvas id="finalCanvas" width="1200" height="1800" aria-label="완성된 인생네컷 미리보기"></canvas></div>
         <p class="result-caption">엽서(4×6) 한 장에 스트립 두 개가 나란히 인쇄됩니다.<br>가운데 점선을 따라 자르면 2×6 두 장이 됩니다.</p>
       </div>
@@ -1181,46 +1207,82 @@
     show("result");
   }
 
-  /* ---------- frame swatches ---------- */
-  var swatchesEl = $("swatches"), conceptEl = $("conceptSwatches");
+  /* ---------- frame swatches ----------
+     The same frame can be picked from three places: the concept chips on
+     the home screen (with a live background preview underneath), and the
+     concept / colour buttons on the result screen. All of them share
+     selectFrame() + syncFrameUI() so the selection, the home preview
+     background, and the composed print always agree. */
+  var swatchesEl = $("swatches"), conceptEl = $("conceptSwatches"),
+      homeConceptEl = $("homeConcepts"), homePreview = $("homePreview"),
+      homePreviewText = $("homePreviewText"), homePreviewName = $("homePreviewName"),
+      boothFrameName = $("boothFrameName");
   var KNOWN_DEFAULTS = ["인생네컷"].concat(FRAMES.map(function(f){ return f.defaultText; }).filter(Boolean));
   if(frame.defaultText) footerText.value = frame.defaultText;
 
-  function selectFrame(f, btn){
+  function syncFrameUI(){
+    [homeConceptEl, conceptEl, swatchesEl].forEach(function(el){
+      Array.prototype.forEach.call(el.children, function(c){
+        var on = c.getAttribute("data-frame-id") === frame.id;
+        c.classList.toggle("sel", on);
+        c.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    });
+    homePreview.style.background = "linear-gradient(160deg," + frame.bg + "," + (frame.bg2 || frame.bg) + ")";
+    homePreviewText.style.color = frame.ink;
+    homePreviewText.textContent = (footerText.value || "").trim() || "인생네컷";
+    homePreviewName.style.color = frame.sub;
+    homePreviewName.textContent = frame.name + " 프레임 선택됨";
+    boothFrameName.textContent = "선택한 프레임: " + frame.name + " · 완성 화면에서 바꿀 수 있어요.";
+  }
+
+  function selectFrame(f){
     // Swap the footer only while it still holds a stock phrase, so a
     // caption the user typed themselves is never overwritten.
     if(KNOWN_DEFAULTS.indexOf(footerText.value.trim()) !== -1){
       footerText.value = f.defaultText || "인생네컷";
     }
     frame = f;
-    [swatchesEl, conceptEl].forEach(function(el){
-      Array.prototype.forEach.call(el.children, function(c){ c.classList.remove("sel"); });
-    });
-    btn.classList.add("sel");
+    syncFrameUI();
     compose();
   }
 
   FRAMES.forEach(function(f){
+    if(f.concept){
+      // Home-screen chip: tapping it changes the preview background below.
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "season-chip";
+      chip.setAttribute("data-frame-id", f.id);
+      chip.setAttribute("aria-label", f.name + " 프레임");
+      chip.style.background = "linear-gradient(150deg," + f.bg + "," + (f.bg2 || f.bg) + ")";
+      chip.style.color = f.ink;
+      chip.textContent = f.name;
+      chip.addEventListener("click", function(){ selectFrame(f); });
+      homeConceptEl.appendChild(chip);
+    }
     var b = document.createElement("button");
     b.type = "button";
+    b.setAttribute("data-frame-id", f.id);
     b.style.color = f.ink;
     b.setAttribute("aria-label", f.name + " 프레임");
     if(f.concept){
-      b.className = "concept-btn" + (f === frame ? " sel" : "");
+      b.className = "concept-btn";
       b.style.background = "linear-gradient(150deg," + f.bg + "," + (f.bg2 || f.bg) + ")";
       var title = document.createElement("b"); title.textContent = f.name;
       var desc = document.createElement("small"); desc.textContent = f.desc || "";
       b.appendChild(title); b.appendChild(desc);
     } else {
-      b.className = "swatch" + (f === frame ? " sel" : "");
+      b.className = "swatch";
       b.style.background = f.bg;
       b.textContent = f.name;
     }
-    b.addEventListener("click", function(){ selectFrame(f, b); });
+    b.addEventListener("click", function(){ selectFrame(f); });
     (f.concept ? conceptEl : swatchesEl).appendChild(b);
   });
+  syncFrameUI();
 
-  footerText.addEventListener("input", compose);
+  footerText.addEventListener("input", function(){ syncFrameUI(); compose(); });
 
   /* ---------- print (share to Canon PRINT) / download / retake ----------
      The in-app webview blocks the browser print dialog, so printing goes
