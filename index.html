@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>인생네컷 포토부스</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#16122b; --bg2:#221a45; --panel:#241d4d; --panel2:#2e2560;
+    --ink:#fff8ee; --muted:#c9c2e8; --coral:#ff5a76; --coral-d:#e83e5f;
+    --yellow:#ffc94d; --mint:#5fe3b3; --line:rgba(255,255,255,.14);
+    --radius:22px;
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(255,90,118,.28), transparent 60%),
+      radial-gradient(800px 520px at -10% 110%, rgba(95,227,179,.18), transparent 60%),
+      linear-gradient(160deg, var(--bg2), var(--bg) 55%);
+    color:var(--ink); min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{ font-family:inherit; cursor:pointer; border:none; min-height:56px; }
+  button:disabled{ opacity:.45; cursor:default; }
+  .wrap{ max-width:1240px; margin:0 auto; padding:20px clamp(14px,3vw,36px) 36px; }
+
+  /* ---------- top bar ---------- */
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 2px 14px; }
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.02em; font-size:17px; }
+  .brand .dots{ display:flex; gap:5px; }
+  .brand .dots i{ width:11px; height:11px; border-radius:50%; display:block; }
+  .ghost-btn{
+    background:rgba(255,255,255,.08); color:var(--ink); border:1px solid var(--line);
+    border-radius:999px; padding:10px 18px; font-size:15px; font-weight:700; min-height:48px;
+  }
+  .ghost-btn:active{ background:rgba(255,255,255,.16); }
+
+  .screen{ display:none; }
+  .screen.active{ display:block; animation:fade .35s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+  @media (prefers-reduced-motion: reduce){ .screen.active{ animation:none; } }
+
+  /* ---------- home ---------- */
+  .hero{ text-align:center; padding:clamp(10px,4vh,44px) 0 8px; }
+  .hero .sign{
+    display:inline-block; font-size:clamp(52px,10vw,104px); font-weight:900; line-height:1.05;
+    letter-spacing:-.02em; color:var(--ink);
+    text-shadow:0 4px 0 rgba(255,90,118,.55), 0 10px 34px rgba(0,0,0,.45);
+  }
+  .hero .sign em{ font-style:normal; color:var(--yellow); }
+  .hero p{ color:var(--muted); font-size:clamp(16px,2.4vw,20px); margin:14px auto 0; max-width:560px; line-height:1.55; }
+  .strip-preview{ display:flex; justify-content:center; gap:10px; margin:26px auto 6px; }
+  .strip-preview .cell{
+    width:clamp(64px,13vw,104px); aspect-ratio:528/379; border-radius:12px;
+    display:grid; place-items:center; font-size:clamp(22px,4vw,34px); font-weight:900; color:rgba(22,18,43,.75);
+    box-shadow:0 10px 24px rgba(0,0,0,.35);
+  }
+  .home-actions{ display:flex; flex-wrap:wrap; gap:14px; justify-content:center; margin:30px auto 8px; max-width:760px; }
+  .big-btn{
+    flex:1 1 280px; border-radius:20px; padding:20px 24px; font-size:clamp(19px,2.6vw,23px); font-weight:900;
+    display:flex; flex-direction:column; align-items:center; gap:4px; min-height:88px; justify-content:center;
+    transition:transform .12s ease;
+  }
+  .big-btn small{ font-size:14px; font-weight:600; opacity:.85; }
+  .big-btn:active{ transform:scale(.98); }
+  .btn-coral{ background:linear-gradient(180deg,#ff728c,var(--coral-d)); color:#fff; box-shadow:0 14px 30px rgba(232,62,95,.4); }
+  .btn-plain{ background:rgba(255,255,255,.09); color:var(--ink); border:1px solid var(--line); }
+  .home-note{ text-align:center; color:var(--muted); font-size:14.5px; margin-top:14px; line-height:1.6; }
+  .home-note .warn{ color:var(--yellow); font-weight:700; }
+
+  .setup{
+    max-width:760px; margin:30px auto 0; background:rgba(255,255,255,.06);
+    border:1px solid var(--line); border-radius:var(--radius); padding:20px 22px;
+  }
+  .setup h2{ margin:0 0 12px; font-size:17px; }
+  .setup ol{ margin:0; padding-left:22px; color:var(--muted); line-height:1.75; font-size:15.5px; }
+  .setup b{ color:var(--ink); }
+
+  /* ---------- booth ---------- */
+  .booth-layout{ display:grid; gap:18px; grid-template-columns:1fr; }
+  @media (min-width:900px) and (orientation:landscape){
+    .booth-layout{ grid-template-columns:minmax(0,1fr) 300px; align-items:stretch; }
+  }
+  .stage{
+    position:relative; background:#000; border-radius:26px; overflow:hidden;
+    aspect-ratio:4/3; max-height:calc(100dvh - 170px); margin:0 auto; width:100%;
+    box-shadow:0 24px 60px rgba(0,0,0,.5); border:1px solid var(--line);
+  }
+  @media (orientation:portrait){ .stage{ aspect-ratio:3/4; } }
+  .stage video{ width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block; }
+  .stage .frame-guide{
+    position:absolute; inset:6% 9%; border:3px dashed rgba(255,255,255,.55); border-radius:18px;
+    pointer-events:none;
+  }
+  .stage .frame-guide span{
+    position:absolute; left:50%; bottom:-14px; transform:translateX(-50%);
+    background:rgba(0,0,0,.55); color:#fff; font-size:13px; font-weight:700;
+    padding:4px 12px; border-radius:999px; white-space:nowrap;
+  }
+  .countdown{
+    position:absolute; inset:0; display:none; place-items:center; pointer-events:none;
+  }
+  .countdown.on{ display:grid; }
+  .countdown .num{
+    font-size:clamp(120px,26vw,240px); font-weight:900; color:#fff; line-height:1;
+    text-shadow:0 8px 40px rgba(0,0,0,.6), 0 4px 0 rgba(255,90,118,.7);
+  }
+  .countdown .num.pop{ animation:pop .9s ease; }
+  @keyframes pop{ 0%{transform:scale(1.35); opacity:0;} 25%{opacity:1;} 100%{transform:scale(1); opacity:1;} }
+  .flash{ position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+  .flash.go{ animation:flash .45s ease; }
+  @keyframes flash{ 0%{opacity:0;} 12%{opacity:1;} 100%{opacity:0;} }
+  .shot-badge{
+    position:absolute; top:16px; left:16px; background:rgba(0,0,0,.6); color:#fff;
+    font-weight:900; font-size:20px; padding:8px 16px; border-radius:999px; letter-spacing:.06em;
+  }
+  .shot-badge b{ color:var(--yellow); }
+  .cam-error{
+    position:absolute; inset:0; display:none; place-items:center; text-align:center; padding:28px;
+    background:linear-gradient(160deg,#2b2158,#1a1438);
+  }
+  .cam-error.on{ display:grid; }
+  .cam-error h3{ margin:0 0 10px; font-size:24px; }
+  .cam-error p{ color:var(--muted); line-height:1.65; margin:0 auto 14px; max-width:480px; font-size:15.5px; }
+  .cam-error .err-diag{
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:var(--yellow);
+    background:rgba(0,0,0,.35); border:1px solid var(--line); border-radius:10px;
+    padding:8px 12px; margin:0 auto 18px; max-width:480px; word-break:break-all;
+  }
+  .err-actions{ display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .err-actions .big-btn{ width:min(360px,84vw); flex:none; min-height:72px; padding:14px 20px; }
+  .capture-guide{
+    position:absolute; inset:0; display:none; place-items:center; text-align:center; padding:28px;
+    background:linear-gradient(160deg,#2b2158,#1a1438);
+  }
+  .capture-guide.on{ display:grid; }
+  .capture-guide h3{ margin:0 0 10px; font-size:24px; }
+  .capture-guide p{ color:var(--muted); line-height:1.65; margin:0 auto; max-width:440px; font-size:15.5px; }
+
+  .side-panel{
+    background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px; display:flex; flex-direction:column; gap:16px;
+  }
+  .side-panel h2{ margin:0; font-size:19px; }
+  .side-panel .hint{ color:var(--muted); font-size:14.5px; line-height:1.6; margin:0; }
+  .thumbs{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  @media (min-width:900px) and (orientation:landscape){ .thumbs{ grid-template-columns:repeat(2,1fr); } }
+  .thumb{
+    aspect-ratio:528/379; border-radius:10px; background:rgba(255,255,255,.08);
+    border:2px dashed rgba(255,255,255,.22); display:grid; place-items:center;
+    color:var(--muted); font-weight:900; font-size:18px; overflow:hidden;
+  }
+  .thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb.filled{ border-style:solid; border-color:var(--mint); }
+  .shoot-btn{
+    margin-top:auto; width:100%; border-radius:18px; padding:20px; font-size:23px; font-weight:900;
+    background:linear-gradient(180deg,#ff728c,var(--coral-d)); color:#fff;
+    box-shadow:0 14px 30px rgba(232,62,95,.4); min-height:76px;
+  }
+  .shoot-btn:active{ transform:scale(.98); }
+  .cancel-btn{ width:100%; border-radius:16px; padding:14px; font-size:16px; font-weight:800;
+    background:rgba(255,255,255,.09); color:var(--ink); border:1px solid var(--line); display:none; }
+  .cancel-btn.on{ display:block; }
+
+  /* ---------- result ---------- */
+  .result-layout{ display:grid; gap:20px; grid-template-columns:1fr; justify-items:center; }
+  @media (min-width:900px) and (orientation:landscape){
+    .result-layout{ grid-template-columns:auto minmax(320px,430px); justify-content:center; align-items:start; }
+  }
+  .print-preview{
+    background:#fff; border-radius:10px; padding:10px; box-shadow:0 26px 60px rgba(0,0,0,.55);
+    line-height:0;
+  }
+  .print-preview canvas{
+    width:min(78vw, 400px); height:auto; border-radius:4px;
+  }
+  @media (min-width:900px) and (orientation:landscape){
+    .print-preview canvas{ width:auto; height:min(calc(100dvh - 150px), 640px); }
+  }
+  .result-caption{ text-align:center; color:var(--muted); font-size:14px; margin-top:12px; line-height:1.6; }
+  .controls{
+    width:100%; max-width:560px; background:rgba(255,255,255,.06); border:1px solid var(--line);
+    border-radius:var(--radius); padding:22px; display:flex; flex-direction:column; gap:20px;
+  }
+  .controls h2{ margin:0; font-size:21px; }
+  .field label{ display:block; font-size:14px; font-weight:800; color:var(--muted); margin-bottom:10px; letter-spacing:.03em; }
+  .swatches{ display:flex; flex-wrap:wrap; gap:10px; }
+  .swatch{
+    width:58px; height:58px; border-radius:16px; border:3px solid rgba(255,255,255,.25);
+    display:grid; place-items:end center; padding-bottom:5px; font-size:11px; font-weight:800;
+  }
+  .swatch.sel{ border-color:var(--yellow); box-shadow:0 0 0 3px rgba(255,201,77,.35); }
+  .concept-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .concept-btn{
+    border-radius:16px; border:3px solid rgba(255,255,255,.25); padding:12px 14px;
+    text-align:left; min-height:68px; display:flex; flex-direction:column; justify-content:center; gap:2px;
+  }
+  .concept-btn b{ font-size:16.5px; line-height:1.2; }
+  .concept-btn small{ font-size:12.5px; font-weight:600; opacity:.85; line-height:1.3; }
+  .concept-btn.sel{ border-color:var(--yellow); box-shadow:0 0 0 3px rgba(255,201,77,.35); }
+  .season-banner{
+    display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:20px auto 0; max-width:680px;
+  }
+  .season-banner span{
+    font-size:14px; font-weight:800; padding:8px 14px; border-radius:999px;
+    background:rgba(255,255,255,.09); border:1px solid var(--line); color:var(--ink);
+  }
+  .season-banner span.hot{ background:linear-gradient(180deg,#d92b3a,#a8121f); border-color:rgba(255,201,77,.55); color:#fff6e0; }
+  .text-input{
+    width:100%; font-family:inherit; font-size:19px; font-weight:700; color:var(--ink);
+    background:rgba(0,0,0,.28); border:1px solid var(--line); border-radius:14px;
+    padding:15px 16px; min-height:58px; outline:none;
+  }
+  .text-input:focus{ border-color:var(--yellow); }
+  .action-row{ display:flex; flex-direction:column; gap:12px; }
+  .print-btn{
+    width:100%; border-radius:18px; padding:20px; font-size:23px; font-weight:900; min-height:78px;
+    background:linear-gradient(180deg,#ff728c,var(--coral-d)); color:#fff;
+    box-shadow:0 14px 30px rgba(232,62,95,.4);
+  }
+  .print-btn:active{ transform:scale(.98); }
+  .sub-row{ display:flex; gap:12px; }
+  .sub-btn{
+    flex:1; border-radius:16px; padding:16px 10px; font-size:16.5px; font-weight:800; min-height:62px;
+    background:rgba(255,255,255,.09); color:var(--ink); border:1px solid var(--line);
+  }
+  .sub-btn:active{ background:rgba(255,255,255,.16); }
+  .print-hint{ color:var(--muted); font-size:14px; line-height:1.65; margin:0; }
+  .print-hint b{ color:var(--yellow); }
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(26px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%, 20px); background:#fff; color:#221a45; font-weight:800; font-size:15.5px;
+    padding:14px 22px; border-radius:999px; box-shadow:0 16px 40px rgba(0,0,0,.45);
+    opacity:0; pointer-events:none; transition:all .3s ease; z-index:50; max-width:92vw; text-align:center;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+
+  /* ---------- print: only the composed 4x6 image ---------- */
+  #printSheet{ display:none; }
+  @media print{
+    @page{ size:4in 6in; margin:0; }
+    body{ background:#fff; padding:0; }
+    .wrap, .toast{ display:none !important; }
+    #printSheet{ display:block; width:4in; height:6in; margin:0; padding:0; }
+    #printSheet img{ width:4in; height:6in; display:block; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span class="dots"><i style="background:#ff5a76"></i><i style="background:#ffc94d"></i><i style="background:#5fe3b3"></i><i style="background:#6ec6ff"></i></span>
+      인생네컷 포토부스
+    </div>
+    <button class="ghost-btn" id="fsBtn" type="button">전체화면</button>
+  </div>
+
+  <!-- ===== HOME ===== -->
+  <section class="screen active" id="screen-home">
+    <div class="hero">
+      <div class="sign">인생<em>네컷</em></div>
+      <p>네 번의 셔터, 한 장의 엽서.<br>찍고 바로 셀피 CP1300으로 뽑아 가세요.</p>
+      <div class="season-banner" aria-label="시즌 컨셉 프레임">
+        <span class="hot">크리스마스 프레임</span>
+        <span>윈터 나이트</span>
+        <span class="hot">해피 뉴이어</span>
+        <span>연말 파티 · 새해 복</span>
+      </div>
+      <div class="strip-preview" aria-hidden="true">
+        <div class="cell" style="background:#ffb7ce">1</div>
+        <div class="cell" style="background:#ffe29a">2</div>
+        <div class="cell" style="background:#bdebd3">3</div>
+        <div class="cell" style="background:#bde3ff">4</div>
+      </div>
+    </div>
+
+    <div class="home-actions">
+      <button class="big-btn btn-coral" id="startCamBtn" type="button">
+        촬영 시작하기
+        <small>전면 카메라 · 3초 간격으로 4컷 자동 촬영</small>
+      </button>
+      <button class="big-btn btn-plain" id="captureBtnHome" type="button">
+        카메라 앱으로 찍기
+        <small>한 장씩 4번 촬영 · 카메라 권한이 막힐 때 이걸로</small>
+      </button>
+      <button class="big-btn btn-plain" id="uploadBtn" type="button">
+        사진 불러오기
+        <small>갤러리에서 사진 4장을 골라 만들기</small>
+      </button>
+    </div>
+    <p class="home-note" id="homeNote">실시간 미리보기가 안 켜지면 <b>카메라 앱으로 찍기</b>를 누르세요. 어떤 주소로 열었든 바로 촬영할 수 있습니다.</p>
+
+    <div class="setup">
+      <h2>셀피 CP1300 인쇄 준비</h2>
+      <ol>
+        <li>갤럭시탭과 <b>SELPHY CP1300</b>을 <b>같은 와이파이</b>에 연결하세요.</li>
+        <li>촬영 후 <b>인쇄하기</b>를 누르면 공유창이 열립니다. <b>Canon PRINT</b> 앱을 골라 주세요.</li>
+        <li>Canon PRINT에서 <b>CP1300</b>을 고르고, 용지는 <b>4×6 엽서</b>, 테두리는 <b>없음(꽉 채우기)</b>으로 설정하세요.</li>
+        <li>한 장에 네컷 스트립이 두 개 나란히 찍힙니다. 가운데를 잘라 두 장으로 나눠 가지세요.</li>
+        <li>카메라 미리보기가 안 켜지면 주소창이 <b>http://localhost:8080</b> 인지 확인하세요. <b>192.168…</b> 같은 IP 주소나 파일로 열면 브라우저가 카메라를 막습니다. 그래도 안 되면 처음 화면의 <b>카메라 앱으로 찍기</b>를 쓰세요. 주소와 상관없이 촬영됩니다.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ===== BOOTH ===== -->
+  <section class="screen" id="screen-booth">
+    <div class="booth-layout">
+      <div class="stage" id="stage">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="frame-guide" aria-hidden="true"><span>이 안에 얼굴이 들어오게</span></div>
+        <div class="shot-badge" id="shotBadge"><b>0</b> / 4</div>
+        <div class="countdown" id="countdown"><div class="num" id="countNum">3</div></div>
+        <div class="flash" id="flash"></div>
+        <div class="capture-guide" id="captureGuide">
+          <div>
+            <h3>카메라 앱으로 한 장씩 찍어요</h3>
+            <p>아래 <b>컷 찍기</b> 버튼을 누르면 태블릿 카메라 앱이 열립니다. 한 장 찍고 확인을 누르면 이 화면으로 돌아오고, 네 장이 모이면 자동으로 합성됩니다.</p>
+          </div>
+        </div>
+        <div class="cam-error" id="camError">
+          <div>
+            <h3>카메라 미리보기를 켤 수 없어요</h3>
+            <p id="camErrorMsg">카메라 권한이 거부됐거나 카메라를 찾을 수 없습니다.</p>
+            <p class="err-diag" id="camDiag"></p>
+            <div class="err-actions">
+              <button class="big-btn btn-coral" id="captureBtn2" type="button">
+                카메라 앱으로 한 장씩 찍기
+                <small>권한·주소와 상관없이 바로 촬영됩니다</small>
+              </button>
+              <button class="big-btn btn-plain" id="retryCamBtn" type="button">
+                미리보기 다시 시도
+                <small>권한을 허용한 뒤 눌러 주세요</small>
+              </button>
+              <button class="big-btn btn-plain" id="uploadBtn2" type="button">
+                사진 4장 불러오기
+                <small>갤러리에서 골라 바로 합성합니다</small>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <h2>네 컷 촬영</h2>
+        <p class="hint" id="boothHint">시작을 누르면 3초 카운트다운 뒤 첫 컷이 찍히고, 이어서 3초 간격으로 총 4컷이 자동으로 촬영됩니다. 포즈를 미리 정해 두세요!</p>
+        <div class="thumbs" id="thumbs">
+          <div class="thumb">1</div><div class="thumb">2</div><div class="thumb">3</div><div class="thumb">4</div>
+        </div>
+        <button class="shoot-btn" id="shootBtn" type="button">촬영 시작</button>
+        <button class="cancel-btn" id="cancelBtn" type="button">촬영 취소</button>
+        <button class="cancel-btn on" id="backHomeBtn" type="button">처음으로</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== RESULT ===== -->
+  <section class="screen" id="screen-result">
+    <div class="result-layout">
+      <div>
+        <div class="print-preview"><canvas id="finalCanvas" width="1200" height="1800" aria-label="완성된 인생네컷 미리보기"></canvas></div>
+        <p class="result-caption">엽서(4×6) 한 장에 스트립 두 개가 나란히 인쇄됩니다.<br>가운데 점선을 따라 자르면 2×6 두 장이 됩니다.</p>
+      </div>
+
+      <div class="controls">
+        <h2>완성! 프레임 골라 보세요</h2>
+
+        <div class="field">
+          <label>크리스마스 · 연말연초 컨셉</label>
+          <div class="concept-grid" id="conceptSwatches"></div>
+        </div>
+
+        <div class="field">
+          <label>프레임 색상</label>
+          <div class="swatches" id="swatches"></div>
+        </div>
+
+        <div class="field">
+          <label for="footerText">아래 문구</label>
+          <input class="text-input" id="footerText" type="text" value="인생네컷" maxlength="16" autocomplete="off" />
+        </div>
+
+        <div class="action-row">
+          <button class="print-btn" id="printBtn" type="button">인쇄하기</button>
+          <div class="sub-row">
+            <button class="sub-btn" id="downloadBtn" type="button">PNG 저장</button>
+            <button class="sub-btn" id="retakeBtn" type="button">다시 찍기</button>
+          </div>
+        </div>
+
+        <p class="print-hint">
+          <b>인쇄하기</b>를 누르면 공유창이 열립니다. <b>Canon PRINT</b>를 골라 <b>SELPHY CP1300</b> · 용지 <b>4×6 엽서</b> · 테두리 <b>없음</b>으로 뽑아 주세요.
+          공유창에 Canon PRINT가 없으면 <b>PNG 저장</b> 후 Canon PRINT 앱에서 그 파일을 열어 같은 설정으로 인쇄하면 됩니다.
+        </p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="printSheet"><img id="printImg" alt="" /></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fileInput" accept="image/*" multiple hidden />
+<input type="file" id="captureInput" accept="image/*" capture="user" hidden />
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- constants: print geometry (1200x1800 = 4x6in @300dpi) ---------- */
+  var W = 1200, H = 1800, STRIP_W = 600;
+  var PAD_X = 36, PAD_TOP = 40, GAP = 18, FOOTER_H = 190;
+  var PHOTO_W = STRIP_W - PAD_X * 2;                       // 528
+  var PHOTO_H = (H - PAD_TOP - FOOTER_H - GAP * 3) / 4;    // 379.5 -> use floor below
+  PHOTO_H = Math.floor(PHOTO_H);                           // 379
+  var PHOTO_ASPECT = PHOTO_W / PHOTO_H;
+
+  function newYearLabel(){
+    var d = new Date();
+    return String(d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear());
+  }
+
+  var FRAMES = [
+    { id:"xmas-red",   name:"크리스마스 레드", desc:"전구 가랜드 · 트리 · 선물", concept:"xmasRed",
+      bg:"#a8121f", bg2:"#7d0a16", ink:"#fff6e0", sub:"#ffc9a3", defaultText:"Merry Christmas" },
+    { id:"xmas-green", name:"크리스마스 그린", desc:"리스 · 오너먼트 · 눈송이", concept:"xmasGreen",
+      bg:"#14532d", bg2:"#0b3520", ink:"#fff8e6", sub:"#b7e4c7", defaultText:"메리 크리스마스" },
+    { id:"winter",     name:"윈터 나이트", desc:"밤하늘 · 함박눈 · 달", concept:"winter",
+      bg:"#16264f", bg2:"#0b1531", ink:"#eef4ff", sub:"#a9c2e8", defaultText:"겨울밤 네컷" },
+    { id:"newyear",    name:"해피 뉴이어", desc:"골드 폭죽 · " + newYearLabel(), concept:"newYear",
+      bg:"#14100a", bg2:"#241a08", ink:"#ffd76a", sub:"#d9b96a", defaultText:"Happy New Year" },
+    { id:"party",      name:"연말 파티", desc:"컨페티 · 풍선 · 반짝이", concept:"party",
+      bg:"#3b1163", bg2:"#1d0a3d", ink:"#ffe9f6", sub:"#e3b8ff", defaultText:"연말 파티" },
+    { id:"bok",        name:"새해 복", desc:"복주머니 · 금빛 무늬", concept:"bok",
+      bg:"#8f1d22", bg2:"#631116", ink:"#ffe9b8", sub:"#f2c48d", defaultText:"새해 복 많이 받으세요" },
+    { id:"white",    name:"화이트", bg:"#ffffff", ink:"#26221f", sub:"#8a8378" },
+    { id:"black",    name:"블랙",   bg:"#161616", ink:"#ffffff", sub:"#a8a8a8" },
+    { id:"pink",     name:"핑크",   bg:"#ffb7ce", ink:"#5b2333", sub:"#9c5a6e" },
+    { id:"sky",      name:"하늘",   bg:"#a9dcff", ink:"#173a52", sub:"#4f7a99" },
+    { id:"mint",     name:"민트",   bg:"#a9e8c8", ink:"#17452f", sub:"#4d8266" },
+    { id:"yellow",   name:"옐로",   bg:"#ffe29a", ink:"#5a4300", sub:"#99803f" },
+    { id:"lavender", name:"라벤더", bg:"#d3c6ff", ink:"#35245e", sub:"#6f5da3" },
+    { id:"red",      name:"레드",   bg:"#e63b4e", ink:"#ffffff", sub:"#ffc9d1" }
+  ];
+
+  /* ---------- state ---------- */
+  var stream = null;
+  var shots = [];            // array of canvas elements (PHOTO_W*2 x PHOTO_H*2)
+  // Seasonal default: Christmas in December, New Year in January.
+  var frame = (function(){
+    var m = new Date().getMonth();
+    if(m === 11) return FRAMES[0];
+    if(m === 0) return FRAMES[3];
+    return FRAMES[6];
+  })();
+  var shooting = false;
+  var cancelShoot = false;
+  var captureMode = false;   // true: shoot one by one via the native camera app
+  var audioCtx = null;
+
+  /* ---------- elements ---------- */
+  function $(id){ return document.getElementById(id); }
+  var screens = { home:$("screen-home"), booth:$("screen-booth"), result:$("screen-result") };
+  var video = $("video"), countdownEl = $("countdown"), countNum = $("countNum"),
+      flashEl = $("flash"), shotBadge = $("shotBadge"), thumbsEl = $("thumbs"),
+      shootBtn = $("shootBtn"), cancelBtn = $("cancelBtn"), backHomeBtn = $("backHomeBtn"),
+      camError = $("camError"), homeNote = $("homeNote"), boothHint = $("boothHint"),
+      captureGuide = $("captureGuide"),
+      finalCanvas = $("finalCanvas"), printImg = $("printImg"),
+      footerText = $("footerText"), toastEl = $("toast"), fileInput = $("fileInput"),
+      captureInput = $("captureInput");
+  var LIVE_HINT = boothHint.textContent;
+
+  function show(name){
+    Object.keys(screens).forEach(function(k){ screens[k].classList.toggle("active", k === name); });
+    window.scrollTo(0, 0);
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("on"); }, 3200);
+  }
+
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  /* ---------- sound (short beeps, started from a tap) ---------- */
+  function beep(freq, dur, gain){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(gain || 0.12, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }catch(e){ /* sound is optional */ }
+  }
+
+  /* ---------- fullscreen ---------- */
+  $("fsBtn").addEventListener("click", function(){
+    if(document.fullscreenElement){ document.exitFullscreen(); }
+    else if(document.documentElement.requestFullscreen){
+      document.documentElement.requestFullscreen().catch(function(){ toast("이 브라우저에서는 전체화면을 쓸 수 없어요."); });
+    }
+  });
+
+  /* ---------- camera (live preview) ----------
+     getUserMedia only works in a secure context (https or localhost) and
+     needs the camera permission. Opened as a file (content://, file://),
+     over a LAN IP (http://192.168...), or inside an in-app webview it is
+     blocked outright, so every failure path offers the native-camera
+     fallback below, which works from any address. */
+  function diagText(){
+    var addr = location.protocol + "//" + (location.host || "(파일)");
+    return "지금 주소: " + addr + " · 보안 연결: " + (window.isSecureContext ? "예" : "아니오");
+  }
+
+  function startCamera(){
+    if(!window.isSecureContext){
+      showBoothError("지금 주소에서는 브라우저가 카메라 미리보기를 막아요. 파일로 열었거나 192.168… 같은 IP 주소로 연 경우입니다. 주소창에 http://localhost:8080 을 직접 입력해 열거나, 아래 카메라 앱으로 찍기를 쓰세요.");
+      return Promise.resolve(false);
+    }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      showBoothError("이 브라우저에서는 카메라 미리보기를 쓸 수 없어요. 아래 카메라 앱으로 찍기를 쓰세요.");
+      return Promise.resolve(false);
+    }
+    // Try the front camera first, then progressively looser constraints so
+    // an odd tablet camera still opens instead of failing outright.
+    var attempts = [
+      { video: { facingMode: "user", width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false },
+      { video: { facingMode: "user" }, audio: false },
+      { video: true, audio: false }
+    ];
+    function tryNext(i){
+      return navigator.mediaDevices.getUserMedia(attempts[i]).catch(function(err){
+        var retryable = err && (err.name === "OverconstrainedError" || err.name === "NotFoundError" || err.name === "TypeError");
+        if(retryable && i + 1 < attempts.length) return tryNext(i + 1);
+        throw err;
+      });
+    }
+    return tryNext(0).then(function(s){
+      stream = s;
+      video.srcObject = s;
+      var p = video.play();
+      if(p && p.catch) p.catch(function(){});
+      camError.classList.remove("on");
+      captureGuide.classList.remove("on");
+      shootBtn.disabled = false;
+      return true;
+    }).catch(function(err){
+      var name = err && err.name;
+      var msg;
+      if(name === "NotAllowedError" || name === "SecurityError"){
+        msg = "카메라 권한이 거부돼 있어요. 크롬 주소창 왼쪽 아이콘 → 권한 → 카메라를 허용으로 바꾸고, 태블릿 설정 → 앱 → Chrome → 권한 → 카메라도 허용인지 확인한 뒤 다시 시도해 주세요. 그냥 아래 카메라 앱으로 찍어도 됩니다.";
+      } else if(name === "NotReadableError" || name === "AbortError"){
+        msg = "다른 앱이 카메라를 쓰고 있거나 카메라를 열지 못했어요. 카메라 앱을 닫고 다시 시도하거나, 아래 카메라 앱으로 찍기를 쓰세요.";
+      } else if(name === "NotFoundError" || name === "OverconstrainedError"){
+        msg = "쓸 수 있는 카메라를 찾지 못했어요. 아래 카메라 앱으로 찍기를 쓰세요.";
+      } else {
+        msg = "카메라를 켜지 못했어요" + (name ? " (" + name + ")" : "") + ". 아래 카메라 앱으로 찍기를 쓰세요.";
+      }
+      showBoothError(msg);
+      return false;
+    });
+  }
+
+  function showBoothError(msg){
+    $("camErrorMsg").textContent = msg;
+    $("camDiag").textContent = diagText();
+    captureGuide.classList.remove("on");
+    camError.classList.add("on");
+    shootBtn.disabled = true;
+  }
+
+  /* ---------- camera-app fallback (one shot at a time) ----------
+     A file input with capture="user" opens the tablet's own camera app.
+     It needs no secure context and no web permission, so it works from a
+     local file, a LAN IP, and in-app browsers alike. */
+  function enterCaptureMode(){
+    captureMode = true;
+    cancelShoot = true;
+    resetShots();
+    show("booth");
+    camError.classList.remove("on");
+    captureGuide.classList.add("on");
+    boothHint.textContent = "버튼을 누를 때마다 카메라 앱이 열립니다. 한 장씩 네 번 찍으면 자동으로 합성됩니다. 전면 카메라가 아니면 카메라 앱에서 전환해 주세요.";
+    shootBtn.disabled = false;
+    shootBtn.textContent = "1번째 컷 찍기";
+    cancelBtn.classList.remove("on");
+    backHomeBtn.classList.add("on");
+  }
+
+  function exitCaptureMode(){
+    captureMode = false;
+    captureGuide.classList.remove("on");
+    boothHint.textContent = LIVE_HINT;
+    shootBtn.textContent = "촬영 시작";
+  }
+
+  $("captureBtnHome").addEventListener("click", enterCaptureMode);
+  $("captureBtn2").addEventListener("click", enterCaptureMode);
+  $("retryCamBtn").addEventListener("click", function(){
+    exitCaptureMode();
+    camError.classList.remove("on");
+    startCamera();
+  });
+
+  captureInput.addEventListener("change", function(){
+    var file = captureInput.files && captureInput.files[0];
+    captureInput.value = "";
+    if(!file || !captureMode) return;
+    loadImageFile(file).then(function(img){
+      addShot(imageToShot(img));
+      beep(1320, 0.15, 0.14);
+      if(shots.length >= 4){
+        exitCaptureMode();
+        goResult();
+      } else {
+        shootBtn.textContent = (shots.length + 1) + "번째 컷 찍기";
+        toast(shots.length + "장 찍었어요. 다음 컷을 찍어 주세요.");
+      }
+    }).catch(function(){
+      toast("사진을 읽지 못했어요. 다시 눌러 찍어 주세요.");
+    });
+  });
+
+  function stopCamera(){
+    if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; video.srcObject = null; }
+  }
+
+  $("startCamBtn").addEventListener("click", function(){
+    exitCaptureMode();
+    resetShots();
+    show("booth");
+    if(stream && stream.active){ camError.classList.remove("on"); shootBtn.disabled = false; }
+    else startCamera();
+  });
+
+  backHomeBtn.addEventListener("click", function(){
+    cancelShoot = true;
+    exitCaptureMode();
+    show("home");
+  });
+
+  /* ---------- shooting ---------- */
+  function resetShots(){
+    shots = [];
+    updateBadge();
+    Array.prototype.forEach.call(thumbsEl.children, function(t, i){
+      t.className = "thumb"; t.textContent = String(i + 1);
+    });
+  }
+
+  function updateBadge(){
+    shotBadge.innerHTML = "<b>" + shots.length + "</b> / 4";
+  }
+
+  function captureShot(){
+    var vw = video.videoWidth, vh = video.videoHeight;
+    var c = document.createElement("canvas");
+    c.width = PHOTO_W * 2; c.height = PHOTO_H * 2;
+    var ctx = c.getContext("2d");
+    // center-crop source to the photo cell aspect, mirrored to match preview
+    var srcAspect = vw / vh, sx, sy, sw, sh;
+    if(srcAspect > PHOTO_ASPECT){ sh = vh; sw = vh * PHOTO_ASPECT; sx = (vw - sw) / 2; sy = 0; }
+    else { sw = vw; sh = vw / PHOTO_ASPECT; sx = 0; sy = (vh - sh) / 2; }
+    ctx.translate(c.width, 0); ctx.scale(-1, 1);
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  function addShot(canvas){
+    shots.push(canvas);
+    updateBadge();
+    var slot = thumbsEl.children[shots.length - 1];
+    slot.className = "thumb filled";
+    slot.innerHTML = "";
+    var img = document.createElement("img");
+    img.src = canvas.toDataURL("image/jpeg", 0.7);
+    img.alt = shots.length + "번째 컷";
+    slot.appendChild(img);
+  }
+
+  shootBtn.addEventListener("click", function(){
+    if(captureMode){ captureInput.value = ""; captureInput.click(); return; }
+    if(shooting || !stream) return;
+    runShoot();
+  });
+
+  cancelBtn.addEventListener("click", function(){ cancelShoot = true; });
+
+  function runShoot(){
+    shooting = true; cancelShoot = false;
+    resetShots();
+    shootBtn.disabled = true; shootBtn.textContent = "촬영 중…";
+    cancelBtn.classList.add("on"); backHomeBtn.classList.remove("on");
+    beep(880, 0.12); // unlock audio on the tap
+
+    var chain = Promise.resolve();
+    for(var i = 0; i < 4; i++){
+      (function(){
+        chain = chain.then(function(){
+          if(cancelShoot) return;
+          return countdown().then(function(){
+            if(cancelShoot) return;
+            flashEl.classList.remove("go"); void flashEl.offsetWidth; flashEl.classList.add("go");
+            beep(1320, 0.18, 0.16);
+            addShot(captureShot());
+            return sleep(650);
+          });
+        });
+      })();
+    }
+    chain.then(function(){
+      shooting = false;
+      countdownEl.classList.remove("on");
+      shootBtn.disabled = false; shootBtn.textContent = "촬영 시작";
+      cancelBtn.classList.remove("on"); backHomeBtn.classList.add("on");
+      if(cancelShoot){ resetShots(); toast("촬영을 취소했어요."); return; }
+      if(shots.length === 4) goResult();
+    });
+  }
+
+  function countdown(){
+    countdownEl.classList.add("on");
+    var seq = [3, 2, 1], chain = Promise.resolve();
+    seq.forEach(function(n){
+      chain = chain.then(function(){
+        if(cancelShoot) return;
+        countNum.textContent = String(n);
+        countNum.classList.remove("pop"); void countNum.offsetWidth; countNum.classList.add("pop");
+        beep(n === 1 ? 1046 : 784, 0.12);
+        return sleep(1000);
+      });
+    });
+    return chain.then(function(){ countdownEl.classList.remove("on"); });
+  }
+
+  /* ---------- upload fallback ---------- */
+  function openPicker(){ fileInput.value = ""; fileInput.click(); }
+  $("uploadBtn").addEventListener("click", openPicker);
+  $("uploadBtn2").addEventListener("click", openPicker);
+
+  fileInput.addEventListener("change", function(){
+    var files = Array.prototype.slice.call(fileInput.files || [])
+      .filter(function(f){ return f.type.indexOf("image/") === 0; });
+    if(files.length === 0) return;
+    if(files.length < 4){
+      toast("사진을 4장 골라 주세요. 지금 " + files.length + "장이에요.");
+      homeNote.innerHTML = '<span class="warn">사진 4장이 필요해요.</span> 다시 눌러 4장을 한 번에 골라 주세요.';
+      return;
+    }
+    files = files.slice(0, 4);
+    Promise.all(files.map(loadImageFile)).then(function(imgs){
+      resetShots();
+      imgs.forEach(function(img){ addShot(imageToShot(img)); });
+      goResult();
+    }).catch(function(){
+      toast("사진을 읽지 못했어요. 다른 사진으로 다시 시도해 주세요.");
+    });
+  });
+
+  function loadImageFile(file){
+    // createImageBitmap with imageOrientation applies the photo's EXIF
+    // rotation, so portrait shots from the camera app aren't sideways.
+    if(window.createImageBitmap){
+      return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function(){
+        return loadImageFileFallback(file);
+      });
+    }
+    return loadImageFileFallback(file);
+  }
+
+  function loadImageFileFallback(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){ URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("load")); };
+      img.src = url;
+    });
+  }
+
+  function imageToShot(img){
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    var c = document.createElement("canvas");
+    c.width = PHOTO_W * 2; c.height = PHOTO_H * 2;
+    var ctx = c.getContext("2d");
+    var srcAspect = iw / ih, sx, sy, sw, sh;
+    if(srcAspect > PHOTO_ASPECT){ sh = ih; sw = sh * PHOTO_ASPECT; sx = (iw - sw) / 2; sy = 0; }
+    else { sw = iw; sh = sw / PHOTO_ASPECT; sx = 0; sy = (ih - sh) / 2; }
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    if(img.close) img.close();
+    return c;
+  }
+
+  /* ---------- compose final 1200x1800 ---------- */
+  function todayLabel(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "." + p(d.getMonth() + 1) + "." + p(d.getDate());
+  }
+
+  /* ---------- seasonal concept decorations ----------
+     Everything is drawn with canvas paths (no emoji, no images) so it
+     prints exactly as previewed. A seeded RNG keeps both strips on the
+     sheet identical. */
+  function seeded(seed){
+    var a = seed >>> 0;
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function snowDots(ctx, x0, rnd, n, color, maxR){
+    ctx.fillStyle = color;
+    for(var i = 0; i < n; i++){
+      var x = x0 + rnd() * STRIP_W, y = rnd() * H, r = 1.5 + rnd() * maxR;
+      ctx.globalAlpha = 0.35 + rnd() * 0.65;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function snowflake(ctx, cx, cy, r, color, alpha){
+    ctx.save();
+    ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, r / 9);
+    ctx.lineCap = "round";
+    for(var k = 0; k < 6; k++){
+      var a = k * Math.PI / 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      var bx = cx + Math.cos(a) * r * 0.62, by = cy + Math.sin(a) * r * 0.62;
+      [-0.6, 0.6].forEach(function(off){
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(a + off) * r * 0.34, by + Math.sin(a + off) * r * 0.34);
+      });
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function star(ctx, cx, cy, r, color){
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath();
+    for(var i = 0; i < 10; i++){
+      var rad = i % 2 === 0 ? r : r * 0.45, a = -Math.PI / 2 + i * Math.PI / 5;
+      var x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
+      if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  function tree(ctx, cx, baseY, h){
+    var w = h * 0.72;
+    ctx.save();
+    ctx.fillStyle = "#7a4a21";
+    ctx.fillRect(cx - h * 0.05, baseY - h * 0.1, h * 0.1, h * 0.1);
+    ctx.fillStyle = "#1e7a46";
+    for(var i = 0; i < 3; i++){
+      var ty = baseY - h * 0.08 - i * h * 0.27, tw = w * (1 - i * 0.24);
+      ctx.beginPath();
+      ctx.moveTo(cx - tw / 2, ty);
+      ctx.lineTo(cx + tw / 2, ty);
+      ctx.lineTo(cx, ty - h * 0.38);
+      ctx.closePath(); ctx.fill();
+    }
+    var cols = ["#ff5a76", "#ffc94d", "#6ec6ff", "#ffffff"];
+    var rnd = seeded(42);
+    for(var j = 0; j < 12; j++){
+      ctx.fillStyle = cols[j % cols.length];
+      ctx.beginPath();
+      ctx.arc(cx + (rnd() - 0.5) * w * 0.62, baseY - h * (0.18 + rnd() * 0.62), h * 0.035, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    star(ctx, cx, baseY - h * 1.02, h * 0.11, "#ffc94d");
+    ctx.restore();
+  }
+
+  function gift(ctx, cx, baseY, s, box, ribbon){
+    ctx.save();
+    ctx.fillStyle = box;
+    ctx.fillRect(cx - s / 2, baseY - s * 0.72, s, s * 0.72);
+    ctx.fillRect(cx - s * 0.56, baseY - s * 0.92, s * 1.12, s * 0.24);
+    ctx.fillStyle = ribbon;
+    ctx.fillRect(cx - s * 0.09, baseY - s * 0.92, s * 0.18, s * 0.92);
+    ctx.strokeStyle = ribbon; ctx.lineWidth = s * 0.09;
+    [-1, 1].forEach(function(dir){
+      ctx.beginPath();
+      ctx.ellipse(cx + dir * s * 0.2, baseY - s * 1.02, s * 0.2, s * 0.12, dir * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function ornament(ctx, cx, topY, r, color){
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, topY + r * 1.1); ctx.stroke();
+    ctx.fillStyle = "#d9a441";
+    ctx.fillRect(cx - r * 0.32, topY + r * 1.05, r * 0.64, r * 0.34);
+    var g = ctx.createRadialGradient(cx - r * 0.35, topY + r * 1.7, r * 0.15, cx, topY + r * 2.1, r * 1.15);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, color); g.addColorStop(1, color);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, topY + r * 2.1, r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function garland(ctx, x0){
+    // pine swag across the top, hanging slightly over the first photo
+    ctx.save();
+    var cols = ["#ff5a76", "#ffc94d", "#5fe3b3", "#6ec6ff", "#ffffff"];
+    for(var swag = 0; swag < 2; swag++){
+      var sx = x0 + swag * STRIP_W / 2;
+      for(var i = 0; i <= 22; i++){
+        var t = i / 22;
+        var x = sx + t * STRIP_W / 2;
+        var y = 6 + Math.sin(t * Math.PI) * 34;
+        ctx.fillStyle = i % 2 ? "#1e7a46" : "#166534";
+        ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
+        if(i % 3 === 1){
+          ctx.fillStyle = cols[(i + swag * 2) % cols.length];
+          ctx.beginPath(); ctx.arc(x, y + 13, 6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function stringLights(ctx, x0){
+    ctx.save();
+    var cols = ["#ffd76a", "#ff5a76", "#5fe3b3", "#6ec6ff"];
+    [16, STRIP_W - 16].forEach(function(off, side){
+      ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for(var y = 60; y <= H - 210; y += 14){
+        var x = x0 + off + Math.sin(y / 90 + side) * 5;
+        if(y === 60) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      var k = 0;
+      for(var yy = 84; yy <= H - 230; yy += 76, k++){
+        ctx.fillStyle = cols[(k + side * 2) % cols.length];
+        ctx.beginPath();
+        ctx.arc(x0 + off + Math.sin(yy / 90 + side) * 5, yy, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+
+  function confetti(ctx, x0, rnd, n, cols){
+    ctx.save();
+    for(var i = 0; i < n; i++){
+      ctx.fillStyle = cols[i % cols.length];
+      ctx.globalAlpha = 0.55 + rnd() * 0.45;
+      var x = x0 + rnd() * STRIP_W, y = rnd() * H;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rnd() * Math.PI);
+      if(i % 3 === 0){ ctx.beginPath(); ctx.arc(0, 0, 4 + rnd() * 4, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.fillRect(-7, -3, 14, 6);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function firework(ctx, cx, cy, r, color){
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineCap = "round";
+    for(var i = 0; i < 16; i++){
+      var a = i / 16 * Math.PI * 2;
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r * 0.35, cy + Math.sin(a) * r * 0.35);
+      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * r * 1.12, cy + Math.sin(a) * r * 1.12, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function balloon(ctx, cx, cy, r, color){
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.ellipse(cx, cy, r * 0.82, r, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.5)";
+    ctx.beginPath(); ctx.ellipse(cx - r * 0.3, cy - r * 0.35, r * 0.18, r * 0.3, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, cy + r); ctx.lineTo(cx + 6, cy + r); ctx.lineTo(cx, cy + r + 12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(cx, cy + r + 12);
+    ctx.quadraticCurveTo(cx - 14, cy + r + 44, cx + 4, cy + r + 76); ctx.stroke();
+    ctx.restore();
+  }
+
+  function bokPouch(ctx, cx, cy, s){
+    ctx.save();
+    // pouch body
+    ctx.fillStyle = "#d92b3a";
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.18, cy - s * 0.42);
+    ctx.bezierCurveTo(cx - s * 0.62, cy - s * 0.1, cx - s * 0.55, cy + s * 0.55, cx, cy + s * 0.55);
+    ctx.bezierCurveTo(cx + s * 0.55, cy + s * 0.55, cx + s * 0.62, cy - s * 0.1, cx + s * 0.18, cy - s * 0.42);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#ffd76a"; ctx.lineWidth = 4; ctx.stroke();
+    // tied top + knot
+    ctx.fillStyle = "#ffd76a";
+    ctx.fillRect(cx - s * 0.24, cy - s * 0.52, s * 0.48, s * 0.16);
+    ctx.strokeStyle = "#ffd76a"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, cy - s * 0.44); ctx.lineTo(cx - s * 0.34, cy - s * 0.72); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - s * 0.44); ctx.lineTo(cx + s * 0.34, cy - s * 0.72); ctx.stroke();
+    // 복 medallion
+    ctx.fillStyle = "#fff3d6";
+    ctx.beginPath(); ctx.arc(cx, cy + s * 0.08, s * 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#8f1d22";
+    ctx.font = "900 " + Math.round(s * 0.42) + "px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("복", cx, cy + s * 0.1);
+    ctx.restore();
+  }
+
+  function drawBackdrop(ctx, x0){
+    if(!frame.concept) return;
+    var g = ctx.createLinearGradient(x0, 0, x0, H);
+    g.addColorStop(0, frame.bg); g.addColorStop(1, frame.bg2 || frame.bg);
+    ctx.fillStyle = g; ctx.fillRect(x0, 0, STRIP_W, H);
+    var rnd = seeded(20261225);
+    if(frame.concept === "xmasRed" || frame.concept === "xmasGreen" || frame.concept === "winter"){
+      snowDots(ctx, x0, rnd, 130, "#ffffff", 4.5);
+    } else if(frame.concept === "newYear"){
+      snowDots(ctx, x0, rnd, 90, "#ffd76a", 3.2);
+      confetti(ctx, x0, rnd, 46, ["#ffd76a", "#fff3d6", "#d9a441"]);
+    } else if(frame.concept === "party"){
+      confetti(ctx, x0, rnd, 110, ["#ff5a76", "#ffc94d", "#5fe3b3", "#6ec6ff", "#e3b8ff"]);
+    } else if(frame.concept === "bok"){
+      snowDots(ctx, x0, rnd, 70, "#ffd76a", 3.4);
+      // gold lattice dots down both margins
+      ctx.fillStyle = "rgba(255,215,106,.8)";
+      for(var y = 70; y < H - 200; y += 52){
+        [18, STRIP_W - 18].forEach(function(off){
+          ctx.save(); ctx.translate(x0 + off, y); ctx.rotate(Math.PI / 4);
+          ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+        });
+      }
+    }
+  }
+
+  function drawStickers(ctx, x0){
+    if(!frame.concept) return;
+    var footerTop = H - FOOTER_H;
+    var left = x0 + PAD_X, right = x0 + STRIP_W - PAD_X;
+    if(frame.concept === "xmasRed"){
+      garland(ctx, x0);
+      stringLights(ctx, x0);
+      snowflake(ctx, right - 8, PAD_TOP + 52, 30, "#ffffff", 0.95);
+      ornament(ctx, left + 34, PAD_TOP + PHOTO_H + GAP + 6, 22, "#1e7a46");
+      tree(ctx, x0 + 66, H - 26, 128);
+      gift(ctx, x0 + STRIP_W - 64, H - 30, 76, "#1e7a46", "#ffd76a");
+    } else if(frame.concept === "xmasGreen"){
+      garland(ctx, x0);
+      ornament(ctx, left + 40, 6, 26, "#d92b3a");
+      ornament(ctx, right - 40, 6, 26, "#ffd76a");
+      snowflake(ctx, right - 10, footerTop - PHOTO_H - GAP + 54, 28, "#ffffff", 0.9);
+      snowflake(ctx, left + 12, footerTop - 60, 24, "#ffffff", 0.85);
+      tree(ctx, x0 + STRIP_W - 66, H - 26, 128);
+      gift(ctx, x0 + 64, H - 30, 76, "#d92b3a", "#fff3d6");
+    } else if(frame.concept === "winter"){
+      // crescent moon over the first photo corner
+      ctx.save();
+      ctx.fillStyle = "#ffe9a8";
+      ctx.beginPath();
+      ctx.arc(right - 26, PAD_TOP + 44, 30, 0, Math.PI * 2);
+      ctx.arc(right - 8, PAD_TOP + 34, 26, 0, Math.PI * 2);
+      ctx.fill("evenodd");
+      ctx.restore();
+      snowflake(ctx, left + 16, PAD_TOP + 60, 34, "#ffffff", 0.95);
+      snowflake(ctx, right - 14, PAD_TOP + (PHOTO_H + GAP) * 2 + 56, 28, "#cfe4ff", 0.9);
+      snowflake(ctx, left + 18, footerTop - 70, 26, "#ffffff", 0.85);
+      star(ctx, x0 + 62, footerTop + 66, 20, "#ffe9a8");
+      star(ctx, x0 + STRIP_W - 62, footerTop + 66, 20, "#ffe9a8");
+      snowflake(ctx, x0 + 62, H - 52, 24, "#ffffff", 0.9);
+      snowflake(ctx, x0 + STRIP_W - 62, H - 52, 24, "#ffffff", 0.9);
+    } else if(frame.concept === "newYear"){
+      firework(ctx, left + 44, PAD_TOP + 58, 52, "#ffd76a");
+      firework(ctx, right - 40, PAD_TOP + (PHOTO_H + GAP) + 54, 44, "#ff8fab");
+      firework(ctx, left + 40, footerTop - 64, 42, "#8be9c8");
+      ctx.save();
+      ctx.fillStyle = "#ffd76a";
+      ctx.font = "900 44px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(newYearLabel(), x0 + STRIP_W / 2, 30);
+      ctx.restore();
+      star(ctx, x0 + 58, footerTop + 70, 22, "#ffd76a");
+      star(ctx, x0 + STRIP_W - 58, footerTop + 70, 22, "#ffd76a");
+      firework(ctx, x0 + 60, H - 58, 36, "#ffd76a");
+      firework(ctx, x0 + STRIP_W - 60, H - 58, 36, "#ff8fab");
+    } else if(frame.concept === "party"){
+      balloon(ctx, left + 30, PAD_TOP + 74, 40, "#ff5a76");
+      balloon(ctx, right - 28, PAD_TOP + (PHOTO_H + GAP) * 2 + 72, 36, "#ffc94d");
+      star(ctx, right - 24, PAD_TOP + PHOTO_H + GAP + 46, 24, "#ffe9f6");
+      star(ctx, left + 26, footerTop - 58, 22, "#5fe3b3");
+      balloon(ctx, x0 + 62, footerTop + 78, 38, "#6ec6ff");
+      balloon(ctx, x0 + STRIP_W - 62, footerTop + 78, 38, "#ff5a76");
+    } else if(frame.concept === "bok"){
+      bokPouch(ctx, left + 40, PAD_TOP + 78, 92);
+      ctx.save();
+      ctx.fillStyle = "#ffd76a";
+      ctx.font = "900 40px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(newYearLabel() + " 새해", x0 + STRIP_W / 2, 30);
+      ctx.restore();
+      star(ctx, right - 30, PAD_TOP + (PHOTO_H + GAP) + 50, 22, "#ffd76a");
+      bokPouch(ctx, x0 + 68, footerTop + 96, 104);
+      bokPouch(ctx, x0 + STRIP_W - 68, footerTop + 96, 104);
+    }
+  }
+
+  function drawStrip(ctx, x0){
+    ctx.fillStyle = frame.bg;
+    ctx.fillRect(x0, 0, STRIP_W, H);
+    drawBackdrop(ctx, x0);
+
+    var y = PAD_TOP;
+    for(var i = 0; i < 4; i++){
+      if(shots[i]) ctx.drawImage(shots[i], x0 + PAD_X, y, PHOTO_W, PHOTO_H);
+      else { ctx.fillStyle = "rgba(127,127,127,.25)"; ctx.fillRect(x0 + PAD_X, y, PHOTO_W, PHOTO_H); }
+      y += PHOTO_H + GAP;
+    }
+    drawStickers(ctx, x0);
+
+    var footerTop = H - FOOTER_H;
+    var text = (footerText.value || "").trim() || "인생네컷";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+    ctx.fillStyle = frame.ink;
+    var size = 62;
+    ctx.font = "900 " + size + "px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+    while(ctx.measureText(text).width > STRIP_W - (frame.concept ? 200 : 90) && size > 30){
+      size -= 4;
+      ctx.font = "900 " + size + "px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+    }
+    ctx.fillText(text, x0 + STRIP_W / 2, footerTop + 72);
+
+    ctx.fillStyle = frame.sub;
+    ctx.font = "600 34px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+    ctx.fillText(todayLabel(), x0 + STRIP_W / 2, footerTop + 140);
+  }
+
+  function compose(){
+    var ctx = finalCanvas.getContext("2d");
+    ctx.clearRect(0, 0, W, H);
+    drawStrip(ctx, 0);
+    drawStrip(ctx, STRIP_W);
+    // faint cut guide down the middle
+    ctx.save();
+    ctx.strokeStyle = "rgba(120,120,120,.45)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath(); ctx.moveTo(STRIP_W, 0); ctx.lineTo(STRIP_W, H); ctx.stroke();
+    ctx.restore();
+    printImg.src = finalCanvas.toDataURL("image/png");
+  }
+
+  function goResult(){
+    compose();
+    show("result");
+  }
+
+  /* ---------- frame swatches ---------- */
+  var swatchesEl = $("swatches"), conceptEl = $("conceptSwatches");
+  var KNOWN_DEFAULTS = ["인생네컷"].concat(FRAMES.map(function(f){ return f.defaultText; }).filter(Boolean));
+  if(frame.defaultText) footerText.value = frame.defaultText;
+
+  function selectFrame(f, btn){
+    // Swap the footer only while it still holds a stock phrase, so a
+    // caption the user typed themselves is never overwritten.
+    if(KNOWN_DEFAULTS.indexOf(footerText.value.trim()) !== -1){
+      footerText.value = f.defaultText || "인생네컷";
+    }
+    frame = f;
+    [swatchesEl, conceptEl].forEach(function(el){
+      Array.prototype.forEach.call(el.children, function(c){ c.classList.remove("sel"); });
+    });
+    btn.classList.add("sel");
+    compose();
+  }
+
+  FRAMES.forEach(function(f){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.style.color = f.ink;
+    b.setAttribute("aria-label", f.name + " 프레임");
+    if(f.concept){
+      b.className = "concept-btn" + (f === frame ? " sel" : "");
+      b.style.background = "linear-gradient(150deg," + f.bg + "," + (f.bg2 || f.bg) + ")";
+      var title = document.createElement("b"); title.textContent = f.name;
+      var desc = document.createElement("small"); desc.textContent = f.desc || "";
+      b.appendChild(title); b.appendChild(desc);
+    } else {
+      b.className = "swatch" + (f === frame ? " sel" : "");
+      b.style.background = f.bg;
+      b.textContent = f.name;
+    }
+    b.addEventListener("click", function(){ selectFrame(f, b); });
+    (f.concept ? conceptEl : swatchesEl).appendChild(b);
+  });
+
+  footerText.addEventListener("input", compose);
+
+  /* ---------- print (share to Canon PRINT) / download / retake ----------
+     The in-app webview blocks the browser print dialog, so printing goes
+     through the Android share sheet to the Canon PRINT app, which drives
+     the CP1300. The @media print rules stay for use in a full browser. */
+  function fileName(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? "0" : "") + n; }
+    return "인생네컷-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + ".png";
+  }
+
+  function downloadBlob(blob){
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  function withPng(cb){
+    compose();
+    finalCanvas.toBlob(function(blob){
+      if(!blob){ toast("이미지를 만들지 못했어요. 다시 시도해 주세요."); return; }
+      cb(blob);
+    }, "image/png");
+  }
+
+  $("printBtn").addEventListener("click", function(){
+    withPng(function(blob){
+      var file = null;
+      try{ file = new File([blob], fileName(), { type: "image/png" }); }catch(e){ file = null; }
+      if(file && navigator.canShare && navigator.canShare({ files: [file] })){
+        navigator.share({ files: [file], title: "인생네컷" }).then(function(){
+          toast("Canon PRINT에서 CP1300 · 4×6 엽서 · 테두리 없음을 골라 주세요.");
+        }).catch(function(err){
+          if(err && err.name === "AbortError") return; // user closed the share sheet
+          downloadBlob(blob);
+          toast("PNG로 저장했어요. Canon PRINT 앱에서 열어 뽑아 주세요.");
+        });
+      } else {
+        downloadBlob(blob);
+        toast("PNG로 저장했어요. Canon PRINT 앱에서 열어 CP1300으로 뽑아 주세요.");
+      }
+    });
+  });
+
+  $("downloadBtn").addEventListener("click", function(){
+    withPng(function(blob){
+      downloadBlob(blob);
+      toast("PNG로 저장했어요. Canon PRINT 앱에서도 뽑을 수 있어요.");
+    });
+  });
+
+  $("retakeBtn").addEventListener("click", function(){
+    // Retake in whichever mode produced the shots: if the live preview
+    // never opened, go straight back to the camera-app flow.
+    if(stream && stream.active){
+      exitCaptureMode();
+      resetShots();
+      show("booth");
+      camError.classList.remove("on");
+      shootBtn.disabled = false;
+    } else if(window.isSecureContext) {
+      exitCaptureMode();
+      resetShots();
+      show("booth");
+      startCamera();
+    } else {
+      enterCaptureMode();
+    }
+  });
+
+  window.addEventListener("beforeunload", stopCamera);
+})();
+</script>
+</body>
+</html>
